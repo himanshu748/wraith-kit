@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-export interface Occurrence { repo: string; path: string; line: number; marker: string; text: string; original: string; context: string; key: string }
+export interface Occurrence { repo: string; path: string; line: number; marker: string; text: string; original: string; before?: string; after?: string; context: string; key: string }
 export const normalise = (text: string): string => text.toLowerCase().replace(/\s+/g, ' ').trim();
 export const digest = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const vaguePhrases = ['fix this', 'later', 'temp', 'cleanup', 'hack', '???'];
@@ -10,14 +10,25 @@ const markerPattern = /\b(TODO|FIXME|HACK|XXX)\b(?:\((@[\w-]+)\))?\s*:?\s*(.*)/i
 export function extractTodos(diff: string, repo: string, defaultPath = 'unknown'): Occurrence[] {
   const found: Occurrence[] = [];
   const ordinals = new Map<string, number>();
-  let path = defaultPath; let line = 0; let context = ''; let inHunk = false;
+  let path = defaultPath; let line = 0; let context = ''; let remaining = 0;
+  let previousLine: string | undefined;
+  let previousOccurrence: Occurrence | undefined;
   for (const raw of diff.split(/\r?\n/)) {
-    if (raw.startsWith('diff --git ')) { inHunk = false; context = ''; }
-    if (raw.startsWith('+++ ')) { path = raw.slice(4).replace(/^b\//, '').split('\t')[0] ?? defaultPath; continue; }
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)/.exec(raw);
-    if (hunk) { line = Number(hunk[1]); context = (hunk[2] ?? '').trim(); inHunk = true; continue; }
-    if (!inHunk || raw.startsWith('-') || raw.startsWith('\\')) continue;
+    if (raw.startsWith('diff --git ')) { remaining = 0; context = ''; }
+    if (!remaining && raw.startsWith('+++ ')) { path = raw.slice(4).replace(/^b\//, '').split('\t')[0] ?? defaultPath; continue; }
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@(.*)/.exec(raw);
+    if (hunk) {
+      line = Number(hunk[1]);
+      remaining = Number(hunk[2] ?? 1);
+      context = (hunk[3] ?? '').trim();
+      previousLine = undefined;
+      previousOccurrence = undefined;
+      continue;
+    }
+    if (!remaining || !(raw.startsWith('+') || raw.startsWith(' '))) continue;
     const code = raw.slice(1);
+    if (previousOccurrence) previousOccurrence.after = code;
+    previousOccurrence = undefined;
     if (raw.startsWith('+')) {
       // Restrict matches to documented comment introducers, not arbitrary TODO strings.
       const comment = /(?:\/\/|\/\*|<!--|^\s*#|^\s*\*|^\s*--)\s*(.*)/.exec(code);
@@ -26,10 +37,14 @@ export function extractTodos(diff: string, repo: string, defaultPath = 'unknown'
         const text = `${match[2] ?? ''} ${match[3] ?? ''}`.replace(/\s*(?:\*\/|-->)\s*$/, '').trim();
         const identity = `${repo}\0${path}\0${normalise(text)}`;
         const ordinal = ordinals.get(identity) ?? 0; ordinals.set(identity, ordinal + 1);
-        found.push({ repo, path, line, marker: (match[1] ?? 'TODO').toUpperCase(), text, original: code, context, key: digest([identity, ordinal]) });
+        previousOccurrence = { repo, path, line, marker: (match[1] ?? 'TODO').toUpperCase(), text, original: code, context, key: digest([identity, ordinal]) };
+        if (previousLine !== undefined) previousOccurrence.before = previousLine;
+        found.push(previousOccurrence);
       }
     }
-    if (raw.startsWith('+') || raw.startsWith(' ')) line++;
+    previousLine = code;
+    line++;
+    remaining--;
   }
   return found;
 }
@@ -61,5 +76,16 @@ export function patchFor(occurrence: Occurrence, replacement: string | null): st
   const suffix = /\*\/\s*$/.test(oldLine) ? ' */' : /-->\s*$/.test(oldLine) ? ' -->' : '';
   const path = occurrence.path;
   if (!/^[\w./ -]+$/.test(path) || path.split('/').includes('..')) throw new Error('Patch path requires manual review');
-  return `--- a/${path}\n+++ b/${path}\n@@ -${occurrence.line},1 +${occurrence.line},${replacement === null ? 0 : 1} @@\n-${oldLine}\n${replacement === null ? '' : `+${prefix}${replacement}${suffix}\n`}`;
+  const leading = occurrence.before === undefined ? [] : [` ${occurrence.before}`];
+  const trailing = occurrence.after === undefined ? [] : [` ${occurrence.after}`];
+  const start = occurrence.line - leading.length;
+  const oldCount = leading.length + 1 + trailing.length;
+  const inserted = replacement === null ? [] : [`+${prefix}${replacement}${suffix}`];
+  const newCount = leading.length + inserted.length + trailing.length;
+  const newStart = newCount === 0 ? start - 1 : start;
+  return [
+    `--- a/${path}`, `+++ b/${path}`,
+    `@@ -${start},${oldCount} +${newStart},${newCount} @@`,
+    ...leading, `-${oldLine}`, ...inserted, ...trailing, '',
+  ].join('\n');
 }

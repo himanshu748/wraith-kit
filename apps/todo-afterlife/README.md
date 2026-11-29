@@ -58,7 +58,7 @@ Send push webhooks to `/webhooks/github`. Durable intake returns 202 before expa
 
 Issues use labels `wraith-kit` and `todo-afterlife`. Create those labels in the sandbox before a live run and ensure the token can apply them. Demo issues carry `[DEMO]` in the title and a demo-data line. An idempotency marker allows recovery by searching all labelled issues, including closed ones. Lookup is bounded to 1,000 items and fails closed if incomplete. An unresolved write outcome stops blind creation retries; inspect GitHub before manually retrying. This does not claim exactly-once execution against an external service.
 
-Approved patches have original-line context. Apply them with `git apply --check downloaded.patch` before `git apply downloaded.patch`; stale patches fail instead of silently editing another line. The app itself does not apply patches.
+Approved patches include the original TODO and the neighboring lines available in the input diff. Apply them with `git apply --check downloaded.patch` before `git apply downloaded.patch`; if the checkout has changed or the source diff supplied too little context for Git to match, inspect the original line and edit it manually. The app itself does not apply patches.
 
 ## What the parser supports
 

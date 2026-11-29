@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -41,7 +45,43 @@ describe('TODO Afterlife extension',()=>{
   });
   it('produces contextual patches without applying them',()=>{
     const item=extractTodos(diff(['later']), 'owner/repo')[0]!;const patch=patchFor(item,'TODO(@mira): Add regression coverage when the request fails.');
-    expect(patch).toContain('-// TODO: later');expect(patch).toContain('+// TODO(@mira)');expect(patchFor(item,null)).toContain('+1,0 @@');
+    expect(patch).toContain('-// TODO: later');expect(patch).toContain('+// TODO(@mira)');expect(patchFor(item,null)).toContain('+0,0 @@');
+  });
+  it('applies the actual demo rewrite and retirement to the matching checkout', async () => {
+    const event = todoDemoEvents().find(e => e.data.marker === 'FIXME')!;
+    const engine = new Engine(createTodoApp(), new MemoryStore(), { auditKey: 'test-key' });
+    await engine.ingest(event);
+    await engine.tick();
+    const actions = Object.values((await engine.snapshot()).actions);
+    const directory = mkdtempSync(join(tmpdir(), 'wraith-patch-'));
+    try {
+      execFileSync('git', ['init', '--quiet'], { cwd: directory });
+      mkdirSync(join(directory, 'src'));
+      const file = join(directory, 'src/payment.ts');
+      const original = String(event.data.original);
+      const source = [
+        ...Array(10).fill('// earlier source'), '  // TODO: fix this later', original,
+        '  // TODO(@mira): Retry the request after 429; done when the rate-limit test passes.',
+        '// more source beyond the input hunk', '',
+      ].join('\n');
+      for (const kind of ['rewrite', 'retire']) {
+        const action = actions.find(candidate => candidate.kind === kind)!;
+        await engine.decide(action.id, { type: 'approve' }, 'test-user');
+        await engine.tick();
+        const result = (await engine.snapshot()).actions[action.id]!.result as { artifact: { content: string } };
+        const input = result.artifact.content;
+        const options = { cwd: directory, input, stdio: 'pipe' as const };
+        writeFileSync(file, source);
+        execFileSync('git', ['apply', '--check', '-'], options);
+        execFileSync('git', ['apply', '-'], options);
+        const replacement = kind === 'retire' ? '' : input.split('\n').find(line => line.startsWith('+  // TODO'))!.slice(1) + '\n';
+        expect(readFileSync(file, 'utf8')).toBe(source.replace(original + '\n', replacement));
+        writeFileSync(file, source.replace(original, '// already changed'));
+        expect(() => execFileSync('git', ['apply', '--check', '-'], options)).toThrow();
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
   it('runs the same core, dedupes input, and requires approval before any outcome',async()=>{
     const engine=new Engine(createTodoApp({owner:'mira'}),new MemoryStore(),{auditKey:'test-key'});const event=todoDemoEvents()[0]!;

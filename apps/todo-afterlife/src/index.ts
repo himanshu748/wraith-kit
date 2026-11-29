@@ -3,7 +3,15 @@ import { extractTodos, classify, rewrite, patchFor, normalise, type Occurrence }
 import { createIssue, fetchPatches, listIssues, lookupIssue, validateRepo, verifyPush, type GitHubConfig } from './github.js';
 export { extractTodos, classify, rewrite, patchFor } from './comments.js';
 export interface TodoConfig extends Partial<GitHubConfig> { owner?:string; advisor?:boolean; vaguePhrases?:string[] }
-function occurrence(data:JsonObject):Occurrence {return {repo:String(data.repo),path:String(data.path),line:Number(data.line),marker:String(data.marker),text:String(data.text),original:String(data.original),context:String(data.context??''),key:String(data.key)};}
+function occurrence(data: JsonObject): Occurrence {
+  return {
+    repo: String(data.repo), path: String(data.path), line: Number(data.line),
+    marker: String(data.marker), text: String(data.text), original: String(data.original),
+    context: String(data.context ?? ''), key: String(data.key),
+    ...(typeof data.before === 'string' ? { before: data.before } : {}),
+    ...(typeof data.after === 'string' ? { after: data.after } : {}),
+  };
+}
 export function eventsFromDiff(diff:string,repo:string,source='cli',owner?:string,demo=false):EventInput[]{
   return extractTodos(diff,repo).map(item=>({source,kind:'todo',subject:`${item.path}:${item.line}`,idempotencyKey:item.key,data:{...item,...(owner?{owner}:{})},demo}));
 }
