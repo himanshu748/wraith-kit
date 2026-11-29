@@ -2,7 +2,7 @@
 
 **Small agents. Human judgment.** A TypeScript skeleton that turns webhooks and feeds into explainable proposals, asks before consequential actions, and remembers what happened.
 
-**[Try TODO Afterlife live](https://wraith-kit.vercel.app/)** · [Verified judge release](https://github.com/himanshu748/wraith-kit/releases/tag/kiroween-2026-ci-73ab9be) · [Watch the 1:12 walkthrough](https://www.youtube.com/watch?v=hltMBkDhLOU) · [Judge guide](docs/DEVPOST.md) · [Submitted Kiroween entry](https://devpost.com/software/wraith-kit-mrt2yp)
+**[Try TODO Afterlife live](https://wraith-kit.vercel.app/)** · [Verified judge release](https://github.com/himanshu748/wraith-kit/releases/tag/kiroween-2026-ci-73ab9be) · [Watch the 1:12 walkthrough](https://www.youtube.com/watch?v=hltMBkDhLOU) · [Judge guide](docs/DEVPOST.md) · [Submitted Kiroween entry](https://devpost.com/software/wraith-kit-mrt2yp) · [Kiroween build article](https://dev.to/himanshu_748/the-useful-part-of-an-agent-is-the-decision-boundary-2pil)
 
 Two working apps demonstrate the same unmodified core:
 
