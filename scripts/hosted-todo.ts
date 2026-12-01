@@ -4,6 +4,7 @@ import { Engine, type Snapshot } from '@wraith-kit/skeleton/core';
 import { createHttpHandler } from '@wraith-kit/skeleton/node';
 import { MemoryStore } from '@wraith-kit/skeleton/testing';
 import { enhancementScript, stylesheet } from '@wraith-kit/skeleton/ui';
+import { watcherStarterRoute } from './watcher-starter.js';
 
 interface SavedWorkspace {
   etag: string;
@@ -26,6 +27,7 @@ const launchPage = `<!doctype html>
 <h1>Give a forgotten TODO<br><em>a second life.</em></h1>
 <p class="hero-description">Open a rewrite proposal, approve the exact change, then inspect the verified journal.</p>
 <form class="hero-actions" method="post" action="/start"><button class="button button-primary" type="submit">Open demo workspace</button></form>
+<p><a href="/starter">Build your own watcher starter</a></p>
 <p class="hero-note">Fictional source. No GitHub account needed. Downloading a patch does not apply or push it.</p>
 </div><div class="mechanism"><p class="eyebrow">Try it in three steps</p><ol>
 <li><strong>Review</strong> the source and proposed rewrite.</li>
@@ -59,6 +61,10 @@ export function createHostedTodo(secret: string, storage: WorkspaceStorage) {
     if (read && route === '/health') return text('ok', 200);
     if (read && route === '/assets/wraith.css') return text(stylesheet, 200, 'text/css; charset=utf-8');
     if (read && route === '/assets/wraith.js') return text(enhancementScript, 200, 'text/javascript; charset=utf-8');
+    if (read) {
+      const starter = watcherStarterRoute(url);
+      if (starter) return starter;
+    }
     if (read && (route === '/login' || (route === '/' && !visitor(request)))) {
       const response = text(launchPage, 200, 'text/html; charset=utf-8');
       response.headers.set('Content-Security-Policy', "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");

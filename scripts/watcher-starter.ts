@@ -1,0 +1,119 @@
+import { auditHash, verifyAudit, type AuditEntry } from '@wraith-kit/skeleton/core';
+
+const sources = ['notes.txt', 'status.txt'] as const;
+const demoKey = 'public-wraith-starter-example';
+const example = (source: string): AuditEntry => {
+  const entry = {
+    seq: 1, at: '2026-12-01T00:00:00.000Z', appId: 'local-watcher', type: 'watcher-configured',
+    references: [source], data: { policy: 'read-only', demo: true }, prevHash: '',
+  };
+  return { ...entry, hash: auditHash(entry, demoKey) };
+};
+
+function watcher(source: string, first: AuditEntry) {
+  return `// Wraith Kit local watcher — Node.js 22+, no dependencies.
+// Run: node wraith-watcher.mjs --example, then create ${source} and run without flags.
+// Use --watch to poll every two seconds. Only the local journal and its key are written.
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+
+const SOURCE = ${JSON.stringify(source)};
+const EXAMPLE = ${JSON.stringify(first, null, 2)};
+const KEY_PATH = '.wraith-' + SOURCE + '.key';
+const JOURNAL = '.wraith-' + SOURCE + '.ndjson';
+const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']'
+  : value !== null && typeof value === 'object'
+    ? '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
+    : JSON.stringify(value);
+const sign = (entry, key) => createHmac('sha256', key).update(canonical(entry)).digest('hex');
+function verify(rows, key) {
+  let head = '';
+  for (const [index, { hash, ...entry }] of rows.entries()) {
+    if (entry.seq !== index + 1 || entry.prevHash !== head || hash !== sign(entry, key)) {
+      throw new Error('Audit chain verification failed at sequence ' + (index + 1));
+    }
+    head = hash;
+  }
+}
+function observe() {
+  const bytes = readFileSync(SOURCE);
+  const observed = createHash('sha256').update(bytes).digest('hex');
+  let key;
+  try { key = readFileSync(KEY_PATH, 'utf8'); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    key = randomBytes(32).toString('hex');
+    writeFileSync(KEY_PATH, key, { mode: 0o600, flag: 'wx' });
+  }
+  let rows = [];
+  try { rows = readFileSync(JOURNAL, 'utf8').trim().split('\\n').filter(Boolean).map(JSON.parse); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  verify(rows, key);
+  const last = rows.at(-1);
+  if (last?.data.sha256 === observed) return;
+  const entry = {
+    seq: rows.length + 1, at: new Date().toISOString(), appId: 'local-watcher', type: 'file-observed',
+    references: [SOURCE], data: { policy: 'read-only', sha256: observed, bytes: bytes.length }, prevHash: last?.hash ?? '',
+  };
+  const row = { ...entry, hash: sign(entry, key) };
+  appendFileSync(JOURNAL, JSON.stringify(row) + '\\n', { mode: 0o600 });
+  console.log(JSON.stringify(row));
+}
+if (process.argv.includes('--example')) {
+  verify([EXAMPLE], ${JSON.stringify(demoKey)});
+  console.log(JSON.stringify(EXAMPLE));
+} else {
+  try {
+    observe();
+    if (process.argv.includes('--watch')) setInterval(() => {
+      try { observe(); } catch (error) { console.error(error.message); process.exitCode = 1; process.exit(); }
+    }, 2000);
+  } catch (error) { console.error(error.message); process.exitCode = 1; }
+}
+`;
+}
+
+export function watcherStarterRoute(url: URL) {
+  if (url.pathname !== '/starter' && url.pathname !== '/starter/download') return;
+  const wanted = url.searchParams.get('source') ?? sources[0];
+  const source = sources.find((name) => name === wanted);
+  if (!source) return new Response('Choose a supported local file.', { status: 400 });
+  const first = example(source);
+  const verified = verifyAudit([first], demoKey).valid;
+  if (url.pathname.endsWith('/download')) {
+    return new Response(watcher(source, first), {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="wraith-watcher.mjs"',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+  const options = sources.map((name) => `<option${source === name ? ' selected' : ''}>${name}</option>`).join('');
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Wraith Kit · Watcher starter</title><link rel="stylesheet" href="/assets/wraith.css">
+<main id="main" class="landing"><section class="hero">
+<div class="hero-copy"><p class="eyebrow">Wraith Kit · Starter builder</p>
+<h1>Build a read-only watcher.</h1>
+<p class="hero-description">Pick a local file. The watcher reads changes and appends a signed record. It never modifies the source or sends its contents anywhere.</p>
+<form method="get" action="/starter"><label for="source">Watch this file</label>
+<select id="source" name="source">${options}</select>
+<button class="button" type="submit">Generate preview</button></form>
+<p><a class="button button-primary" href="/starter/download?source=${source}">Download watcher starter</a></p>
+<p class="hero-note">Node.js 22+. Try <code>node wraith-watcher.mjs --example</code>, then create <code>${source}</code> next to the script and run it from that directory. Add <code>--watch</code> to keep watching.</p>
+<p><a href="/">Back to TODO Afterlife</a></p></div>
+<div class="mechanism"><p class="eyebrow">First audit entry · sample</p>
+<h2>${verified ? 'Chain verified' : 'Chain invalid'}</h2><dl><dt>Event</dt><dd>${first.type}</dd>
+<dt>Observed file</dt><dd>${source}</dd><dt>Policy</dt><dd>Read-only</dd><dt>Seq.</dt><dd>${first.seq}</dd>
+<dt>HMAC</dt><dd><code>${first.hash.match(/.{16}/g)!.join('<wbr>')}</code></dd></dl>
+<p class="hero-note">The sample uses a public demo key. Actual observations use a new local key. Keep it private to check later entries.</p></div>
+</section></main></html>`, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
