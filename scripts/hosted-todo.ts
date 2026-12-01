@@ -21,8 +21,17 @@ const privateHeaders = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 
 const launchPage = `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>TODO Afterlife</title><link rel="stylesheet" href="/assets/wraith.css">
-<main><h1>TODO Afterlife</h1><p>Review a fictional TODO and turn it into a downloadable patch.</p>
-<form method="post" action="/start"><button type="submit">Open demo workspace</button></form></main></html>`;
+<main id="main" class="landing"><section class="hero"><div class="hero-copy">
+<p class="eyebrow">Wraith Kit · Kiroween 2026</p>
+<h1>Give a forgotten TODO<br><em>a second life.</em></h1>
+<p class="hero-description">Open a rewrite proposal, approve the exact change, then inspect the verified journal.</p>
+<form class="hero-actions" method="post" action="/start"><button class="button button-primary" type="submit">Open demo workspace</button></form>
+<p class="hero-note">Fictional source. No GitHub account needed. Downloading a patch does not apply or push it.</p>
+</div><div class="mechanism"><p class="eyebrow">Try it in three steps</p><ol>
+<li><strong>Review</strong> the source and proposed rewrite.</li>
+<li><strong>Approve</strong> it and download the generated patch.</li>
+<li><strong>Verify</strong> the approval and result in “Audit this proposal.”</li>
+</ol></div></section></main></html>`;
 
 function text(body: string, status: number, contentType = 'text/plain; charset=utf-8') {
   return new Response(body, { status, headers: { ...privateHeaders, 'Content-Type': contentType } });

@@ -30,7 +30,10 @@ test('isolates hosted TODO approvals and patch downloads across visitors', async
     return cookies.map(cookie => cookie.split(';')[0]).join('; ');
   }
 
-  expect(await (await get('/')).text()).toContain('Open demo workspace');
+  const landing = await (await get('/')).text();
+  expect(landing).toContain('Open demo workspace');
+  expect(landing).toContain('Downloading a patch does not apply or push it.');
+  expect(landing).toContain('Audit this proposal.');
   expect((await post('/start', new URLSearchParams(), '', 'https://elsewhere.example')).status).toBe(403);
   expect(workspaces.size).toBe(0);
   const first = await start();

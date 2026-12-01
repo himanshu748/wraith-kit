@@ -119,7 +119,7 @@ Both apps have SAM templates for Lambda Function URLs, DynamoDB and scheduled ti
 
 Local state is a small-workload full-snapshot journal, not an unbounded database. AWS active state is capped 1.5 MB. Request caps reduce work but cannot guarantee no charges on a paid AWS account. Automatic demo reset is disabled. Both apps preserved their approval flow when real local Ollama requests timed out. Successful app-level model advice, live GitHub, Modal and account-specific cloud behavior remain unverified. See [provider verification](docs/verification.md#local-provider-check-on-20-nov).
 
-## Built with Kiro, continued honestly
+## How Kiro was used
 
 Kiro authored the plan, foundation, hooks, steering, custom agents, MCP configuration and initial requirements. After its usage-limit interruption, Codex continued the requirements and implementation under the user's instruction. [KIRO_USAGE.md](KIRO_USAGE.md) records which surfaces actually ran, experiment evidence, spec/vibe split, PBT, MCP and remaining IDE/power/custom-agent verification. Config files are not presented as proof that those surfaces executed.
 
