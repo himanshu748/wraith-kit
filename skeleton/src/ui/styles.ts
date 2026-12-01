@@ -1606,6 +1606,21 @@ kbd {
 .app-feature .fine-print {
   margin-top:12px;
 }
+.approval-replay-results {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));
+  gap:20px;
+  margin:28px 0;
+}
+.approval-replay-results section {
+  min-width:0;
+  padding:24px;
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.approval-replay-results pre {
+  overflow:auto;
+}
 .landing-footer {
   display:flex;
   align-items:center;
