@@ -73,8 +73,10 @@ function observe() {
   finally { closeSync(fd); unlinkSync(lock); }
 }
 function observeLocked() {
-  const bytes = readFileSync(SOURCE);
-  const observed = createHash('sha256').update(bytes).digest('hex');
+  let bytes;
+  try { bytes = readFileSync(SOURCE); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const observed = bytes && createHash('sha256').update(bytes).digest('hex');
   const key = signingKey();
   try {
     if (lstatSync(JOURNAL).isSymbolicLink()) throw new Error('Refusing a journal symlink.');
@@ -85,10 +87,11 @@ function observeLocked() {
   const rows = readFileSync(fd, 'utf8').trim().split('\\n').filter(Boolean).map(JSON.parse);
   verify(rows, key);
   const last = rows.at(-1);
-  if (last?.data.sha256 === observed) return;
+  if (last && last.data.sha256 === observed) return;
   const entry = {
-    seq: rows.length + 1, at: new Date().toISOString(), appId: 'local-watcher', type: 'file-observed',
-    references: [SOURCE], data: { policy: 'read-only', sha256: observed, bytes: bytes.length }, prevHash: last?.hash ?? '',
+    seq: rows.length + 1, at: new Date().toISOString(), appId: 'local-watcher', type: bytes ? 'file-observed' : 'file-absent',
+    references: [SOURCE], data: bytes ? { policy: 'read-only', sha256: observed, bytes: bytes.length } : { policy: 'read-only', absent: true },
+    prevHash: last?.hash ?? '',
   };
   const row = { ...entry, hash: sign(entry, key) };
   appendFileSync(fd, JSON.stringify(row) + '\\n');
