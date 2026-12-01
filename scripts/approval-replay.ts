@@ -40,7 +40,7 @@ export async function approvalReplayRoute(request: Request): Promise<Response | 
   const audit = (entries: Awaited<ReturnType<typeof run>>['approvedAudit']) => html`<ol>${entries.map(entry =>
     html`<li><code>#${entry.seq} ${entry.type}</code> · <code>${entry.hash.slice(0, 12)}</code></li>`)}</ol>`;
   const panel = (name: string, result: Awaited<ReturnType<typeof run>>) => html`
-    <section class="mechanism" aria-label="${name}">
+    <section aria-label="${name}">
       <h2>${name}</h2>
       <p><strong>${result.verified ? 'Audit chain verified' : 'Audit chain invalid'}</strong></p>
       <h3>Rejected proposal</h3>
@@ -59,7 +59,7 @@ export async function approvalReplayRoute(request: Request): Promise<Response | 
       <h1>One approval gate, two adapters</h1>
       <p>Replay the same decisions in TODO Afterlife and Notice Ghoul: reject one proposal and approve another. Nothing leaves this demo.</p>
       <form action="/approval-replay" method="get"><button class="button button-primary" name="run" value="1">Run both adapters</button></form>
-      ${results ? html`<div class="app-feature">${panel('TODO Afterlife · diff adapter', results.todo)}${panel('Notice Ghoul · notice adapter', results.notice)}</div>` : ''}
+      ${results ? html`<div class="approval-replay-results">${panel('TODO Afterlife · diff adapter', results.todo)}${panel('Notice Ghoul · notice adapter', results.notice)}</div>` : ''}
     </main></body></html>`;
   return new Response(String(page), { headers: {
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
