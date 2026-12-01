@@ -42,6 +42,15 @@ npm run audit -- todo-afterlife
 npm run mcp -- todo-afterlife
 ```
 
+After a replay or an approval, save an audit checkpoint and retain the file somewhere independent of the journal:
+
+```sh
+npm run audit -- todo-afterlife --save-checkpoint /path/to/independent-store/todo-audit.json
+npm run audit -- todo-afterlife --check-checkpoint /path/to/independent-store/todo-audit.json
+```
+
+The checkpoint stores the app, sequence, and hash, not the audit key or entries. The save command refuses to overwrite it. The check accepts valid new entries but fails if the saved entry is missing or changed, even if the remaining journal is a valid prefix. It does not detect removal of entries added after the checkpoint or independently prove an external action took place.
+
 Replay writes into the selected app's local store and does not require the server. The MCP command speaks stdio JSON-RPC and waits for a client, not a human prompt. It exposes six read-only tools; see [MCP design](../.kiro/specs/wraith-mcp/design.md). Kiro must be opened at this repository root to discover `.kiro`. Default MCP app is TODO Afterlife; change its startup argument to inspect Notice Ghoul.
 
 The pre-commit hook runs `node --import tsx apps/todo-afterlife/src/precommit.ts`. It reads staged added/changed comments, prints rewrites and saves proposals, with no model, network, tick or executor. `WRAITH_TODO_BLOCK=1` blocks completed scans that found vague comments; internal errors remain advisory. [Hook details](../KIRO_USAGE.md) distinguish scripts tested manually from observed Kiro hook dispatch.

@@ -23,6 +23,17 @@ export class Engine {
   private now(): string { return (this.options.clock?.() ?? new Date()).toISOString(); }
   async snapshot(): Promise<Snapshot> { return clone(await this.store.read()); }
   async verifyAudit(): Promise<ReturnType<typeof verifyAudit>> { return verifyAudit((await this.store.read()).audit, this.options.auditKey); }
+  async checkpointAudit(retained?: { seq: number; hash: string }): Promise<ReturnType<typeof verifyAudit> & { head?: { seq: number; hash: string } }> {
+    const entries = (await this.store.read()).audit;
+    const result = verifyAudit(entries, this.options.auditKey);
+    if (!result.valid) return result;
+    if (retained && (!Number.isSafeInteger(retained.seq) || retained.seq < 1
+      || entries[retained.seq - 1]?.hash !== retained.hash)) {
+      return { ...result, valid: false, reason: 'Audit does not contain the retained checkpoint' };
+    }
+    const head = entries.at(-1);
+    return { ...result, ...(head ? { head: { seq: head.seq, hash: head.hash } } : {}) };
+  }
   private append(snapshot: Snapshot, type: string, references: string[], data: JsonObject = {}): void {
     const previous = snapshot.audit.at(-1);
     const body: Omit<AuditEntry, 'hash'> = { seq: (previous?.seq ?? 0) + 1, at: this.now(), appId: this.app.id, type, references, data } as Omit<AuditEntry, 'hash'>;
