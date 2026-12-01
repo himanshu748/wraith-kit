@@ -8,7 +8,11 @@ Wraith Kit is a shared TypeScript runtime for agents that explain their proposal
 
 ## Try TODO Afterlife live
 
-Open the hosted demo and choose **Open demo workspace**. Review and approve a proposed rewrite, download the patch, then check **Audit**. Each visitor starts with a separate workspace seeded with fictional TODOs.
+1. Open the hosted demo and choose **Open demo workspace**. Each visitor starts with a separate workspace seeded with fictional TODOs.
+2. Open a pending rewrite. Read **What you’re approving**, choose **Approve**, and use **Download patch**. Nothing is applied or pushed to GitHub.
+3. Choose **Audit this proposal**. Look for **Approved**, **Succeeded**, and **Chain verified**. The event list is filtered to the selected proposal; the integrity check still covers the entire journal. **Show all audit events** removes the list filter. Succeeded here means the patch was generated, not applied to a repository.
+
+The following offline steps are for the verified ZIP as released; use the hosted flow above to see the proposal-specific link.
 
 ## Run both apps offline
 

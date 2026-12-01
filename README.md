@@ -13,6 +13,8 @@ Two working apps demonstrate the same unmodified core:
 
 ![Approved TODO rewrite with a downloadable patch](docs/images/judge-todo-approved.png)
 
+**Quick judge run:** In the [hosted TODO workspace](https://wraith-kit.vercel.app/), review a pending rewrite, approve it, and download the patch. Then open **Audit this proposal** to see its approval and successful patch generation. The list shows only that proposal; chain verification still covers the whole journal. The sample is fictional, and downloading the patch does not apply it or push code. [Full judge guide](docs/DEVPOST.md#try-todo-afterlife-live).
+
 ## Run both apps offline
 
 [Download the verified judge ZIP](https://github.com/himanshu748/wraith-kit/releases/download/kiroween-2026-ci-73ab9be/wraith-kit-judge.zip) and unzip it. With Node.js 22.13 or newer, run the two commands from the extracted directory in separate terminals. The release has no npm install, account or API key requirement.
