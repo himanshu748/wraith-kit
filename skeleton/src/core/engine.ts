@@ -23,6 +23,18 @@ export class Engine {
   private now(): string { return (this.options.clock?.() ?? new Date()).toISOString(); }
   async snapshot(): Promise<Snapshot> { return clone(await this.store.read()); }
   async verifyAudit(): Promise<ReturnType<typeof verifyAudit>> { return verifyAudit((await this.store.read()).audit, this.options.auditKey); }
+  async summarizeAudit() {
+    const { audit } = await this.store.read();
+    const result = verifyAudit(audit, this.options.auditKey);
+    if (!result.valid) return result;
+    const counts = new Map<string, number>();
+    for (const entry of audit) counts.set(entry.type, (counts.get(entry.type) ?? 0) + 1);
+    return {
+      ...result,
+      activity: Array.from(counts, ([type, count]) => ({ type, count })).sort((a, b) =>
+        b.count - a.count || (a.type < b.type ? -1 : a.type > b.type ? 1 : 0)),
+    };
+  }
   async checkpointAudit(retained?: { seq: number; hash: string }): Promise<ReturnType<typeof verifyAudit> & { head?: { seq: number; hash: string } }> {
     const entries = (await this.store.read()).audit;
     const result = verifyAudit(entries, this.options.auditKey);

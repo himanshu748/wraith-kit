@@ -12,14 +12,15 @@ const schema = z.strictObject({
 try {
   const [, , app, mode, file, ...extra] = process.argv;
   const id = appId(app);
-  if (extra.length || (mode !== undefined && ((!file) || !['--save-checkpoint', '--check-checkpoint'].includes(mode)))) {
-    throw new Error('Usage: npm run audit -- <app> [--save-checkpoint <file> | --check-checkpoint <file>]');
+  if (extra.length || (mode === '--summary' ? file !== undefined
+    : mode !== undefined && (!file || !['--save-checkpoint', '--check-checkpoint'].includes(mode)))) {
+    throw new Error('Usage: npm run audit -- <app> [--summary | --save-checkpoint <file> | --check-checkpoint <file>]');
   }
   const retained = mode === '--check-checkpoint' ? schema.parse(JSON.parse(await readFile(file!, 'utf8'))) : undefined;
   if (retained && retained.app !== id) throw new Error('Checkpoint belongs to a different app.');
   const { engine } = await createRuntime(id);
-  if (mode === undefined) {
-    const result = await engine.verifyAudit();
+  if (mode === undefined || mode === '--summary') {
+    const result = mode === '--summary' ? await engine.summarizeAudit() : await engine.verifyAudit();
     console.log(JSON.stringify(result, null, 2));
     if (!result.valid) process.exitCode = 1;
   } else {
