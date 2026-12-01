@@ -15,7 +15,7 @@ function watcher(source: string, first: AuditEntry) {
 // Run: node wraith-watcher.mjs --example, then create ${source} and run without flags.
 // Use --watch to poll every two seconds. Only the local journal and its key are written.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 
 const SOURCE = ${JSON.stringify(source)};
 const EXAMPLE = ${JSON.stringify(first, null, 2)};
@@ -45,9 +45,13 @@ function observe() {
     key = randomBytes(32).toString('hex');
     writeFileSync(KEY_PATH, key, { mode: 0o600, flag: 'wx' });
   }
-  let rows = [];
-  try { rows = readFileSync(JOURNAL, 'utf8').trim().split('\\n').filter(Boolean).map(JSON.parse); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  try {
+    if (lstatSync(JOURNAL).isSymbolicLink()) throw new Error('Refusing a journal symlink.');
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const fd = openSync(JOURNAL, constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0), 0o600);
+  try {
+  if (!fstatSync(fd).isFile()) throw new Error('The journal must be a regular file.');
+  const rows = readFileSync(fd, 'utf8').trim().split('\\n').filter(Boolean).map(JSON.parse);
   verify(rows, key);
   const last = rows.at(-1);
   if (last?.data.sha256 === observed) return;
@@ -56,8 +60,9 @@ function observe() {
     references: [SOURCE], data: { policy: 'read-only', sha256: observed, bytes: bytes.length }, prevHash: last?.hash ?? '',
   };
   const row = { ...entry, hash: sign(entry, key) };
-  appendFileSync(JOURNAL, JSON.stringify(row) + '\\n', { mode: 0o600 });
+  appendFileSync(fd, JSON.stringify(row) + '\\n');
   console.log(JSON.stringify(row));
+  } finally { closeSync(fd); }
 }
 if (process.argv.includes('--example')) {
   verify([EXAMPLE], ${JSON.stringify(demoKey)});

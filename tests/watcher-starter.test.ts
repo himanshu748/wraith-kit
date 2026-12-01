@@ -1,10 +1,27 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { verifyAudit } from '@wraith-kit/skeleton/core';
 import { expect, test } from 'vitest';
 import { watcherStarterRoute } from '../scripts/watcher-starter.js';
+
+test('refuses to follow the local audit journal symlink', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wraith-starter-link-'));
+  try {
+    const script = await watcherStarterRoute(new URL('https://demo.test/starter/download'))!.text();
+    writeFileSync(join(dir, 'watcher.mjs'), script);
+    writeFileSync(join(dir, 'notes.txt'), 'source');
+    writeFileSync(join(dir, 'target'), '');
+    symlinkSync('target', join(dir, '.wraith-notes.txt.ndjson'));
+    const run = spawnSync(process.execPath, ['watcher.mjs'], { cwd: dir, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('journal symlink');
+    expect(readFileSync(join(dir, 'target'), 'utf8')).toBe('');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('download contains the verified sample and runs as a real read-only watcher', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wraith-starter-test-'));
