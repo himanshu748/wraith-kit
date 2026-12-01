@@ -23,6 +23,22 @@ test('refuses to follow the local audit journal symlink', async () => {
   }
 });
 
+test('does not append while another observer holds the journal lock', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wraith-starter-locked-'));
+  try {
+    const script = await watcherStarterRoute(new URL('https://demo.test/starter/download'))!.text();
+    writeFileSync(join(dir, 'watcher.mjs'), script);
+    writeFileSync(join(dir, 'notes.txt'), 'source');
+    writeFileSync(join(dir, '.wraith-notes.txt.ndjson.lock'), '');
+    const run = spawnSync(process.execPath, ['watcher.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, WRAITH_SIGNING_KEY: 'test-key' } });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('Journal is locked');
+    expect(readdirSync(dir)).not.toContain('.wraith-notes.txt.ndjson');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('download contains the verified sample and runs as a real read-only watcher', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wraith-starter-test-'));
   try {

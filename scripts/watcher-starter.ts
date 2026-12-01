@@ -15,7 +15,7 @@ function watcher(source: string, first: AuditEntry) {
 // Run: node wraith-watcher.mjs --example, then create ${source} and run without flags.
 // Use --watch to poll every two seconds. Only the local journal and its key are written.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync, appendFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
@@ -59,6 +59,20 @@ function signingKey() {
   }
 }
 function observe() {
+  const lock = JOURNAL + '.lock';
+  let fd;
+  try { fd = openSync(lock, 'wx', 0o600); }
+  catch (error) {
+    if (error.code === 'EEXIST') {
+      if (process.argv.includes('--watch')) return;
+      throw new Error('Journal is locked. Retry after the other observation finishes.');
+    }
+    throw error;
+  }
+  try { observeLocked(); }
+  finally { closeSync(fd); unlinkSync(lock); }
+}
+function observeLocked() {
   const bytes = readFileSync(SOURCE);
   const observed = createHash('sha256').update(bytes).digest('hex');
   const key = signingKey();
