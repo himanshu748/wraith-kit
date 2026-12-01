@@ -114,6 +114,7 @@
 2. WHEN the audit log screen is shown, THE approval UI SHALL run the chain verification and show a "chain verified" badge only when it passes.
 3. IF the chain verification fails, THEN THE approval UI SHALL show a failed badge that names the first `seq` that does not verify.
 4. THE approval UI SHALL show next to the badge what a pass proves and what it does not prove (wraith-core 22.11).
+5. WHEN a reviewer follows the audit link from a proposal THE approval UI SHALL show only events referencing that proposal, keep full-journal verification, and offer a link back to all visible audit events.
 
 ### Requirement 7: Settings screen
 
