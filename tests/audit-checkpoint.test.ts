@@ -8,6 +8,34 @@ import { createRuntime } from '../scripts/runtime.js';
 
 const run = promisify(execFile);
 
+it('summarizes verified audit activity without exposing entries or accepting tampered counts', async () => {
+  const workspace = await mkdtemp(join(tmpdir(), 'wraith-audit-summary-'));
+  try {
+    const dataDir = join(workspace, 'journal');
+    const configDir = join(workspace, 'config');
+    const runtime = await createRuntime('todo-afterlife', { dataDir, configDir });
+    const summary = () => run(process.execPath, ['--import', 'tsx', 'scripts/audit.ts', 'todo-afterlife', '--summary'],
+      { env: { ...process.env, WRAITH_DATA_DIR: dataDir, WRAITH_CONFIG_DIR: configDir } });
+    expect(JSON.parse((await summary()).stdout)).toMatchObject({ valid: true, seq: 0, activity: [] });
+    await runtime.engine.ingest(runtime.demoEvents()[0]!);
+    const state = await runtime.store.read();
+    const result = JSON.parse((await summary()).stdout);
+    expect(Object.keys(result).sort()).toEqual(['activity', 'limit', 'seq', 'valid']);
+    expect(result).toMatchObject({ valid: true, seq: state.audit.length });
+    expect(result.activity.map((row: { type: string }) => row.type)).toContain('event-processed');
+    expect(result.activity.reduce((total: number, row: { count: number }) => total + row.count, 0)).toBe(state.audit.length);
+    expect(await runtime.store.compareAndSwap(state.revision, {
+      ...state, revision: state.revision + 1,
+      audit: state.audit.map((entry, i) => i === 0 ? { ...entry, type: 'forged' } : entry),
+    })).toBe(true);
+    await expect(summary()).rejects.toMatchObject({
+      code: 1, stdout: expect.not.stringContaining('"activity"'),
+    });
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+}, 20_000);
+
 it('saves an independent checkpoint, accepts appends, and detects a valid shorter journal', async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'wraith-checkpoint-'));
   try {
