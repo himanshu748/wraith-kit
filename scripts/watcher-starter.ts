@@ -36,28 +36,31 @@ function verify(rows, key) {
     head = hash;
   }
 }
-function signingKey() {
-  if (process.env.WRAITH_SIGNING_KEY) return process.env.WRAITH_SIGNING_KEY;
+function signingKey(rows) {
+  if (process.env.WRAITH_SIGNING_KEY) return { key: process.env.WRAITH_SIGNING_KEY };
   const cwd = realpathSync('.');
   const home = realpathSync(homedir());
   const directory = relative(cwd, home);
   if (!directory || (!isAbsolute(directory) && directory !== '..' && !directory.startsWith('..' + sep))) {
     throw new Error('Signing key would be inside the watched directory. Set WRAITH_SIGNING_KEY.');
   }
-  const id = createHash('sha256').update(join(cwd, SOURCE)).digest('hex');
-  const path = join(home, '.wraith-watcher-' + id + '.key');
+  const keyId = rows.find(row => row.data?.keyId)?.data.keyId ??
+    (rows.length ? createHash('sha256').update(join(cwd, SOURCE)).digest('hex') : randomBytes(32).toString('hex'));
+  if (typeof keyId !== 'string' || !/^[a-f0-9]{64}$/.test(keyId)) throw new Error('Invalid journal key ID.');
+  const path = join(home, '.wraith-watcher-' + keyId + '.key');
   try {
     const stat = lstatSync(path);
     if (!stat.isFile() || (process.platform !== 'win32' && (stat.mode & 0o077))) {
       throw new Error('Signing key must be a private regular file (0600 on POSIX).');
     }
-    return readFileSync(path, 'utf8');
+    return { keyId, key: readFileSync(path, 'utf8') };
   }
   catch (error) {
     if (error.code !== 'ENOENT') throw error;
+    if (rows.length) throw new Error('The signing key for this journal is missing.');
     const key = randomBytes(32).toString('hex');
     writeFileSync(path, key, { mode: 0o600, flag: 'wx' });
-    return key;
+    return { keyId, key };
   }
 }
 function observe() {
@@ -110,7 +113,6 @@ function observeLocked() {
   try { bytes = readFileSync(SOURCE); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const observed = bytes && createHash('sha256').update(bytes).digest('hex');
-  const key = signingKey();
   try {
     if (lstatSync(JOURNAL).isSymbolicLink()) throw new Error('Refusing a journal symlink.');
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -118,12 +120,15 @@ function observeLocked() {
   try {
   if (!fstatSync(fd).isFile()) throw new Error('The journal must be a regular file.');
   const rows = readFileSync(fd, 'utf8').trim().split('\\n').filter(Boolean).map(JSON.parse);
+  const { key, keyId } = signingKey(rows);
   verify(rows, key);
   const last = rows.at(-1);
   if (last && last.data.sha256 === observed) return;
+  const data = bytes ? { policy: 'read-only', sha256: observed, bytes: bytes.length } : { policy: 'read-only', absent: true };
+  if (keyId && !rows.some(row => row.data?.keyId)) data.keyId = keyId;
   const entry = {
     seq: rows.length + 1, at: new Date().toISOString(), appId: 'local-watcher', type: bytes ? 'file-observed' : 'file-absent',
-    references: [SOURCE], data: bytes ? { policy: 'read-only', sha256: observed, bytes: bytes.length } : { policy: 'read-only', absent: true },
+    references: [SOURCE], data,
     prevHash: last?.hash ?? '',
   };
   const row = { ...entry, hash: sign(entry, key) };

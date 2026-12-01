@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { verifyAudit } from '@wraith-kit/skeleton/core';
@@ -88,6 +88,13 @@ test('download contains the verified sample and runs as a real read-only watcher
     expect(JSON.parse(run())).toMatchObject({ seq: 4, type: 'file-observed' });
     const journal = readFileSync(join(workspace, '.wraith-status.txt.ndjson'), 'utf8').trim();
     expect(verifyAudit(journal.split('\n').map((line) => JSON.parse(line)), key)).toMatchObject({ valid: true, seq: 4 });
+    const moved = join(dir, 'moved');
+    renameSync(workspace, moved);
+    writeFileSync(join(moved, 'status.txt'), 'moved contents');
+    const afterMove = spawnSync(process.execPath, ['wraith-watcher.mjs'], { cwd: moved, encoding: 'utf8', env: { ...process.env, HOME: home, WRAITH_SIGNING_KEY: '' } });
+    expect(afterMove.status).toBe(0);
+    expect(verifyAudit([...journal.split('\n').map((line) => JSON.parse(line)), JSON.parse(afterMove.stdout)], key))
+      .toMatchObject({ valid: true, seq: 5 });
     expect(watcherStarterRoute(new URL('https://demo.test/starter/download?source=../anything'))!.status).toBe(400);
   } finally {
     rmSync(dir, { recursive: true, force: true });
