@@ -15,11 +15,12 @@ function watcher(source: string, first: AuditEntry) {
 // Run: node wraith-watcher.mjs --example, then create ${source} and run without flags.
 // Use --watch to poll every two seconds. Only the local journal and its key are written.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync, appendFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 const SOURCE = ${JSON.stringify(source)};
 const EXAMPLE = ${JSON.stringify(first, null, 2)};
-const KEY_PATH = '.wraith-' + SOURCE + '.key';
 const JOURNAL = '.wraith-' + SOURCE + '.ndjson';
 const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']'
   : value !== null && typeof value === 'object'
@@ -35,16 +36,32 @@ function verify(rows, key) {
     head = hash;
   }
 }
+function signingKey() {
+  if (process.env.WRAITH_SIGNING_KEY) return process.env.WRAITH_SIGNING_KEY;
+  const cwd = realpathSync('.');
+  const home = realpathSync(homedir());
+  const directory = relative(cwd, home);
+  if (!directory || (!isAbsolute(directory) && directory !== '..' && !directory.startsWith('..' + sep))) {
+    throw new Error('Signing key would be inside the watched directory. Set WRAITH_SIGNING_KEY.');
+  }
+  const id = createHash('sha256').update(join(cwd, SOURCE)).digest('hex');
+  const path = join(home, '.wraith-watcher-' + id + '.key');
+  try {
+    const stat = lstatSync(path);
+    if (!stat.isFile() || (stat.mode & 0o077)) throw new Error('Signing key must be a private regular file (0600).');
+    return readFileSync(path, 'utf8');
+  }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const key = randomBytes(32).toString('hex');
+    writeFileSync(path, key, { mode: 0o600, flag: 'wx' });
+    return key;
+  }
+}
 function observe() {
   const bytes = readFileSync(SOURCE);
   const observed = createHash('sha256').update(bytes).digest('hex');
-  let key;
-  try { key = readFileSync(KEY_PATH, 'utf8'); }
-  catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    key = randomBytes(32).toString('hex');
-    writeFileSync(KEY_PATH, key, { mode: 0o600, flag: 'wx' });
-  }
+  const key = signingKey();
   try {
     if (lstatSync(JOURNAL).isSymbolicLink()) throw new Error('Refusing a journal symlink.');
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -112,7 +129,7 @@ export function watcherStarterRoute(url: URL) {
 <h2>${verified ? 'Chain verified' : 'Chain invalid'}</h2><dl><dt>Event</dt><dd>${first.type}</dd>
 <dt>Observed file</dt><dd>${source}</dd><dt>Policy</dt><dd>Read-only</dd><dt>Seq.</dt><dd>${first.seq}</dd>
 <dt>HMAC</dt><dd><code>${first.hash.match(/.{16}/g)!.join('<wbr>')}</code></dd></dl>
-<p class="hero-note">The sample uses a public demo key. Actual observations use a new local key. Keep it private to check later entries.</p></div>
+<p class="hero-note">The sample uses a public demo key. Actual observations use a private key stored in your home directory, outside the watched folder, or supplied as <code>WRAITH_SIGNING_KEY</code>.</p></div>
 </section></main></html>`, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
