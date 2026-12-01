@@ -69,6 +69,8 @@ flowchart LR
 
 One store transaction commits event processing and its audit. Duplicate events retain stable actions. Executors claim leases, retry within limits and use lookup to reconcile uncertain outcomes. An HMAC chain makes unauthorized edits detectable; detecting deletion of a valid tail requires an independently retained checkpoint. Possession of the audit key permits rewriting, so the audit is an inspection aid, not proof that a remote service acted.
 
+The local audit CLI can [save and check a retained checkpoint](docs/local-run.md#replay-hooks-audit-and-mcp) without exporting the journal or its key.
+
 The approval UI shows source evidence, rule order, exact preview, dry-run/real-effect disclosure and recorded results. It works without JavaScript; optional keyboard shortcuts start off. The default LLM provider is `none`. One adapter supports an owner-configured Modal endpoint or local Ollama, with deterministic fallback and a durable daily quota. Live providers have not been exercised, and free allowance/model terms must be confirmed before enabling one.
 
 ## Shared core, two extensions
