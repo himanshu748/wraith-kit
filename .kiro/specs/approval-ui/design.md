@@ -30,7 +30,9 @@ The runtime supplies a truthful `effectNotice` for a real external executor or `
 
 Audit verification must be performed by the runtime against the same snapshot rendered on the page. Missing verification renders "Chain not checked". Failed verification shows the reported sequence and reason. Success still explains that possession of the audit key allows rewriting, and that a valid audit does not prove an external effect succeeded. The runtime may cache a result only with the exact snapshot head it verified.
 
-_Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 6.1, 6.2, 6.3, 6.4, 15.1, 15.2, 15.3, 15.4_
+The proposal detail links to `/audit?action=<id>`. Filtering is presentation-only, applied to entries the runtime already made visible. The verification result still covers the whole journal, and abandoning the filter requires no new session.
+
+_Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 6.1, 6.2, 6.3, 6.4, 6.5, 15.1, 15.2, 15.3, 15.4_
 
 ## Runtime security integration
 

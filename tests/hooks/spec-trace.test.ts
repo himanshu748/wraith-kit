@@ -164,3 +164,9 @@ describe('spec-trace.mjs on fixtures', () => {
     expect(result.stdout).toMatch(/no specs found/);
   });
 });
+
+it('the checked-in Kiro specs retain complete requirement, design and task links', () => {
+  const result = runScript('spec-trace.mjs', '', { args: ['--strict'] });
+  expect(result.status).toBe(0);
+  expect(result.stdout).toMatch(/8 spec\(s\), \d+ requirement ID\(s\), 0 error\(s\), 0 warning\(s\)/);
+});

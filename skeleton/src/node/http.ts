@@ -115,7 +115,7 @@ export function createHttpHandler(options: HttpOptions): (request: Request) => P
       if(!authenticated&&!options.publicDemo&&!['/','/login'].includes(url.pathname))return redirect('/login');
       if(url.pathname==='/login')model.page='login';
       else if(url.pathname==='/queue'){model.page='queue';model.filter=['all','complete'].includes(url.searchParams.get('filter')??'')?url.searchParams.get('filter') as 'all'|'complete':'pending';}
-      else if(url.pathname==='/audit'){model.page='audit';const visible=new Set([...(model.actions??[]).map(a=>a.id),...Object.values(state.events).filter(e=>e.demo).map(e=>e.id),...Object.values(state.records).filter(r=>r.demo).map(r=>r.id)]);model.audit=demoOnly?state.audit.filter(e=>e.references.length&&e.references.every(id=>visible.has(id))):state.audit;const v=await engine.verifyAudit();model.verification={valid:v.valid,message:v.reason??v.limit};}
+      else if(url.pathname==='/audit'){model.page='audit';model.auditAction=url.searchParams.get('action')||undefined;const visible=new Set([...(model.actions??[]).map(a=>a.id),...Object.values(state.events).filter(e=>e.demo).map(e=>e.id),...Object.values(state.records).filter(r=>r.demo).map(r=>r.id)]);model.audit=demoOnly?state.audit.filter(e=>e.references.length&&e.references.every(id=>visible.has(id))):state.audit;const v=await engine.verifyAudit();model.verification={valid:v.valid,message:v.reason??v.limit};}
       else if(url.pathname==='/settings')model.page='settings';
       else if(url.pathname.startsWith('/actions/')){
         const id=decodeURIComponent(url.pathname.slice('/actions/'.length).replace(/\/download$/,''));const action=state.actions[id];

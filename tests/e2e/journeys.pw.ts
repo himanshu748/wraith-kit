@@ -32,6 +32,15 @@ test('two app journeys through real HTTP, approval forms, outputs, mobile, keybo
     await page.goto(server.origin+'/actions/'+action.id);await expect(page.getByRole('heading',{name:'What you’re approving'})).toBeVisible();await page.screenshot({path:resolve('output/playwright/todo-afterlife-detail.png'),fullPage:true});
     await page.getByRole('button',{name:'Approve',exact:true}).click();await expect(page.getByRole('link',{name:'Download patch'})).toBeVisible();
     const output=await context.request.get(server.origin+'/actions/'+action.id+'/download');expect(await output.text()).toContain('--- a/src/');
+    await page.getByRole('link',{name:'Audit this proposal'}).click();
+    await expect(page.getByRole('heading',{name:'Chain verified'})).toBeVisible();
+    const entries=page.locator('.audit-row');
+    await expect(entries.getByRole('heading',{name:'Approved',exact:true})).toBeVisible();
+    await expect(entries.getByRole('heading',{name:'Succeeded',exact:true})).toBeVisible();
+    expect((await entries.locator('.mono').allTextContents()).every(value=>value.split(' · ').includes(action.id))).toBe(true);
+    const countForProposal=await entries.count();
+    await page.getByRole('link',{name:'Show all audit events'}).click();
+    expect(await entries.count()).toBeGreaterThan(countForProposal);
     const issue=Object.values((await runtime.store.read()).actions).find(a=>a.kind==='open-issue')!;
     if(issue){await page.goto(server.origin+'/actions/'+issue.id);await page.getByRole('button',{name:'Approve',exact:true}).click();await expect(page.locator('.result-panel')).toContainText('dryRun');}
     const count=Object.keys((await runtime.store.read()).actions).length;await page.goto(server.origin+'/queue');await page.getByRole('button',{name:'Load demo'}).click();expect(Object.keys((await runtime.store.read()).actions)).toHaveLength(count);

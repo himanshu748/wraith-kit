@@ -14,3 +14,5 @@ Codex implementation task list, 17 Nov 2026. Renderer and runtime checks passed 
   _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 13.1, 13.2, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6_
 - [x] 6. Inspect both real app journeys at desktop and mobile sizes; run keyboard, JavaScript-disabled, reduced-motion and axe checks, fix findings and record evidence.
   _Requirements: 1.4, 8.1, 8.6, 9.1, 9.2, 9.3_
+- [x] 7. Trace the selected proposal through approval and execution. Verify that the browser only displays entries for that proposal, the full-chain result remains visible, and the user can return to all audit entries (`tests/e2e/journeys.pw.ts`).
+  _Requirements: 6.5_
