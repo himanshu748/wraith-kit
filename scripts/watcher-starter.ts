@@ -65,14 +65,45 @@ function observe() {
   let fd;
   try { fd = openSync(lock, 'wx', 0o600); }
   catch (error) {
-    if (error.code === 'EEXIST') {
-      if (process.argv.includes('--watch')) return;
-      throw new Error('Journal is locked. Retry after the other observation finishes.');
+    if (error.code !== 'EEXIST') throw error;
+    try {
+      if (isStaleLock(lock)) {
+        unlinkSync(lock);
+        console.warn('Reclaimed a stale journal lock.');
+        fd = openSync(lock, 'wx', 0o600);
+      }
+    } catch (reclaimError) {
+      if (reclaimError.code !== 'ENOENT' && reclaimError.code !== 'EEXIST') throw reclaimError;
     }
-    throw error;
+    if (fd === undefined) {
+      const message = 'Journal is locked. Retry after the other observation finishes.';
+      if (!process.argv.includes('--watch')) throw new Error(message);
+      console.warn(message);
+      return;
+    }
   }
-  try { observeLocked(); }
+  try {
+    writeFileSync(fd, JSON.stringify({ pid: process.pid, at: Date.now() }));
+    observeLocked();
+  }
   finally { closeSync(fd); unlinkSync(lock); }
+}
+function isStaleLock(path) {
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const original = fstatSync(fd);
+    if (!original.isFile()) throw new Error('The journal lock must be a regular file.');
+    let lease;
+    try { lease = JSON.parse(readFileSync(fd, 'utf8')); } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+    if (Number.isSafeInteger(lease?.pid) && lease.pid > 0 && Number.isFinite(lease.at)) {
+      try { process.kill(lease.pid, 0); return false; }
+      catch (error) { if (error.code !== 'ESRCH') return false; }
+    } else if (Date.now() - original.mtimeMs < 60_000) return false;
+    const current = lstatSync(path);
+    return original.ino === current.ino && original.dev === current.dev && original.mtimeMs === current.mtimeMs;
+  } finally { closeSync(fd); }
 }
 function observeLocked() {
   let bytes;

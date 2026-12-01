@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { verifyAudit } from '@wraith-kit/skeleton/core';
@@ -29,11 +29,19 @@ test('does not append while another observer holds the journal lock', async () =
     const script = await watcherStarterRoute(new URL('https://demo.test/starter/download'))!.text();
     writeFileSync(join(dir, 'watcher.mjs'), script);
     writeFileSync(join(dir, 'notes.txt'), 'source');
-    writeFileSync(join(dir, '.wraith-notes.txt.ndjson.lock'), '');
+    const lock = join(dir, '.wraith-notes.txt.ndjson.lock');
+    writeFileSync(lock, JSON.stringify({ pid: process.pid, at: Date.now() }));
     const run = spawnSync(process.execPath, ['watcher.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, WRAITH_SIGNING_KEY: 'test-key' } });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('Journal is locked');
     expect(readdirSync(dir)).not.toContain('.wraith-notes.txt.ndjson');
+    writeFileSync(lock, '');
+    const old = new Date(Date.now() - 120_000);
+    utimesSync(lock, old, old);
+    const retry = spawnSync(process.execPath, ['watcher.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, WRAITH_SIGNING_KEY: 'test-key' } });
+    expect(retry.status).toBe(0);
+    expect(retry.stderr).toContain('Reclaimed a stale journal lock');
+    expect(JSON.parse(retry.stdout)).toMatchObject({ seq: 1 });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
