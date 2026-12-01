@@ -48,7 +48,9 @@ function signingKey() {
   const path = join(home, '.wraith-watcher-' + id + '.key');
   try {
     const stat = lstatSync(path);
-    if (!stat.isFile() || (stat.mode & 0o077)) throw new Error('Signing key must be a private regular file (0600).');
+    if (!stat.isFile() || (process.platform !== 'win32' && (stat.mode & 0o077))) {
+      throw new Error('Signing key must be a private regular file (0600 on POSIX).');
+    }
     return readFileSync(path, 'utf8');
   }
   catch (error) {

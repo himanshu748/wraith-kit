@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { verifyAudit } from '@wraith-kit/skeleton/core';
@@ -63,6 +63,13 @@ test('download contains the verified sample and runs as a real read-only watcher
     const path = join(home, name!);
     expect(statSync(path).mode & 0o777).toBe(0o600);
     const key = readFileSync(path, 'utf8');
+    if (process.platform !== 'win32') {
+      chmodSync(path, 0o644);
+      const setup = 'data:text/javascript,' + encodeURIComponent("Object.defineProperty(process, 'platform', { value: 'win32' });");
+      const simulated = spawnSync(process.execPath, ['--import', setup, 'wraith-watcher.mjs'], { cwd: workspace, encoding: 'utf8', env: { ...process.env, HOME: home, WRAITH_SIGNING_KEY: '' } });
+      expect(simulated.status).toBe(0);
+      chmodSync(path, 0o600);
+    }
     const rejected = spawnSync(process.execPath, ['wraith-watcher.mjs'], { cwd: workspace, encoding: 'utf8', env: { ...process.env, HOME: workspace, WRAITH_SIGNING_KEY: '' } });
     expect(rejected.status).toBe(1);
     expect(rejected.stderr).toContain('inside the watched directory');
