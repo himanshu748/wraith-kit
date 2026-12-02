@@ -6,6 +6,10 @@
 
 Wraith Kit is a shared TypeScript runtime for agents that explain their proposals, ask before consequential actions and record the outcome. TODO Afterlife proposes a patch from a vague TODO. Notice Ghoul proposes a date from a student notice and exports a confirmed calendar entry.
 
+## Replay the shared approval gate
+
+Open the [two-adapter approval replay](https://wraith-kit.vercel.app/approval-replay) and choose **Run both adapters**. Each app shows a rejection with no change applied, a successful approval, and a verified audit chain. The replay uses fictional fixtures; it does not modify files or send changes to an external service. Use the full demos below to operate the apps interactively.
+
 ## Try TODO Afterlife live
 
 1. Open the hosted demo and choose **Open demo workspace**. Each visitor starts with a separate workspace seeded with fictional TODOs.

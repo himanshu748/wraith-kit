@@ -6,6 +6,8 @@
 
 Two working apps demonstrate the same unmodified core:
 
+[Replay approvals across both adapters](https://wraith-kit.vercel.app/approval-replay) without an account or ZIP download. Choose **Run both adapters** to compare the approved and rejected outcomes and their verified audit trails.
+
 | App | For | Try it |
 |---|---|---|
 | [TODO Afterlife](apps/todo-afterlife/README.md) | Developers | [Hosted demo](https://wraith-kit.vercel.app/). Turn a vague TODO into a reviewable patch or a proposed GitHub issue |
