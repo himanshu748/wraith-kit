@@ -1,6 +1,6 @@
 #KiroweenHackathon26
 
-**Unposted draft for the author to rewrite in their own words.** The Social Blitz prompt asks for your original experience with Kiro. The personal statement below is intentionally yours to finish.
+**Archived, unpublished draft — not Social Blitz evidence.** The published [Kiroween build article](https://dev.to/himanshu_748/the-useful-part-of-an-agent-is-the-decision-boundary-2pil) is separate.
 
 Wraith Kit gives forgotten work a second life: one reusable agent skeleton, a developer app for vague TODOs, and a student app that turns notice-board text into reviewed deadlines. The rule is simple: show the evidence, propose the action, keep a human in charge.
 

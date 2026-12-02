@@ -4,6 +4,8 @@ A TypeScript runtime for small agents that ask before taking consequential actio
 
 [Try TODO Afterlife live](https://wraith-kit.vercel.app/).
 
+The [submitted Devpost entry](https://devpost.com/software/wraith-kit-mrt2yp) lists the hosted demo, the [1:12 walkthrough](https://www.youtube.com/watch?v=hltMBkDhLOU), and the [published Kiroween build article](https://dev.to/himanshu_748/the-useful-part-of-an-agent-is-the-decision-boundary-2pil). No social post is linked.
+
 | Claim | Evidence | How to verify |
 | --- | --- | --- |
 | Devpost showed this entry submitted to Kiroween 2026. | [Devpost screenshot](docs/evidence/devpost-submitted-2026-12-02.png) | The December 2, 2026 capture shows the project title and “Submitted to” event. |
