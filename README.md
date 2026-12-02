@@ -37,7 +37,7 @@ Run `npm ci`, then `npm run build:judge`. The archive is written to
 `output/wraith-kit-judge.zip`. CI builds it twice, compares checksums, and runs
 both extracted apps in one Chromium context before uploading the archive.
 The browser test uses `zip` and `unzip`. The archive includes bundled dependency
-licenses, including [boolbase’s upstream ISC license](https://github.com/fb55/boolbase/blob/master/LICENSE), which its npm tarball omits.
+licenses, including [boolbase’s upstream ISC license](https://raw.githubusercontent.com/fb55/boolbase/master/LICENSE), which its npm tarball omits.
 
 See the [judge release workflow](docs/judge-release.md) for verification of the CI-built ZIP and the [Vercel setup](docs/hosted-todo.md) for running TODO Afterlife with isolated fictional workspaces.
 
