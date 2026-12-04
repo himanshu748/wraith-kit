@@ -2,7 +2,7 @@
 
 **Tagline:** Small agents that give forgotten work a second life, with a human in the loop.
 
-Draft for the **Skeleton Crew** category and **Best Student Project: Skeleton Crew**, entered solo. Both apps run locally, and the 2:05 demo is ready for review. The video upload, deployment, and submission remain pending.
+Source copy for the **Skeleton Crew** submission, entered solo. The [submitted Devpost entry](https://devpost.com/software/wraith-kit-mrt2yp), [hosted TODO Afterlife demo](https://wraith-kit.vercel.app/), [verified judge release](https://github.com/himanshu748/wraith-kit/releases/tag/kiroween-2026-ci-73ab9be), and [public 1:12 video](https://www.youtube.com/watch?v=hltMBkDhLOU) are live. Best Student Project details remain private form data and are not verified here.
 
 ## Inspiration
 
@@ -44,7 +44,7 @@ External writes have an additional limit: an uncertain GitHub response is not pr
 
 The project now has a shared implementation and two app modules with different source data, rules and outcomes. The approval interface gives those outcomes one consistent review language. The project also makes its intended invariants visible in EARS requirements, designs, task lists and property tests, instead of leaving them only in an agent prompt.
 
-The useful demonstration is specific: a developer reviews a vague comment, then a student resolves an uncertain deadline, and both decisions travel through the same engine. The README records which checks and journeys actually passed. This draft does not claim deployed operation, live-provider execution, user adoption, measured time savings or a completed video.
+The useful demonstration is specific: a developer reviews a vague comment, then a student resolves an uncertain deadline, and both decisions travel through the same engine. The README records which checks and journeys actually passed. The entry now has a hosted TODO demo, verified offline judge ZIP and public video. It still does not claim live-provider execution, real AWS deployment, user adoption or measured time savings.
 
 ## What was learned
 
@@ -54,7 +54,7 @@ The no-LLM path is also part of the product experience. It lets a judge inspect 
 
 ## What comes next
 
-The local tests and two-app browser journeys now pass, with evidence in `docs/verification.md`. The next step is to validate the authorized external paths: a real sandbox webhook and approved issue, optional free-credit inference, and the AWS store and deployment. Publication and hosting require the author's separate go. The authoring guide should be rehearsed with a genuinely timed human run before any measured “15 minutes” claim is made.
+The local tests and two-app browser journeys now pass, with evidence in `docs/verification.md`. Publication, hosting, the judge ZIP and the public video are complete. Remaining depth work is to validate the authorized external paths: a real sandbox webhook and approved issue, optional free-credit inference, automatic Kiro hook dispatch, substantive custom-agent execution and the AWS store and deployment. The authoring guide should be rehearsed with a genuinely timed human run before any measured “15 minutes” claim is made.
 
 ## Distinction from Deadline Graveyard
 
@@ -62,8 +62,8 @@ Notice Ghoul is an ingestion and reconciliation app inside a reusable skeleton: 
 
 ## Submission references to fill only after the action occurs
 
-- Public GitHub repository: not published.
-- Working hosted app URLs: not deployed; local run instructions are in the README.
-- Public demo video: local recording verified at 2:05. YouTube URL pending.
-- Blog and social URLs: drafts prepared, not posted.
-- Student identity and enrollment details: supplied privately by the author in the submission form, never invented or committed here.
+- Public GitHub repository: [himanshu748/wraith-kit](https://github.com/himanshu748/wraith-kit).
+- Working hosted app URLs: [TODO Afterlife](https://wraith-kit.vercel.app/) and the [approval replay](https://wraith-kit.vercel.app/approval-replay); the offline judge ZIP is on the [verified release](https://github.com/himanshu748/wraith-kit/releases/tag/kiroween-2026-ci-73ab9be).
+- Public demo video: [1:12 YouTube walkthrough](https://www.youtube.com/watch?v=hltMBkDhLOU).
+- Blog URL: [published Kiroween build article](https://dev.to/himanshu_748/the-useful-part-of-an-agent-is-the-decision-boundary-2pil). Social Blitz evidence is not verified in this repository.
+- Student identity and enrollment details: private submission-form data, never invented or committed here.

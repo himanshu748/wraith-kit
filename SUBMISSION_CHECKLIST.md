@@ -1,6 +1,14 @@
 # Wraith Kit submission checklist
 
-**Prepared, not submitted.** Category: **Skeleton Crew**. Student bonus: **Best Student Project: Skeleton Crew**, solo. No publishing, hosting, posting or submission is authorized by this checklist.
+## Final public status
+
+Checked December 4, 2026: Wraith Kit is publicly submitted to Kiroween 2026 in Skeleton Crew. The [Devpost entry](https://devpost.com/software/wraith-kit-mrt2yp), [public repository](https://github.com/himanshu748/wraith-kit), [hosted TODO Afterlife demo](https://wraith-kit.vercel.app/), [approval replay](https://wraith-kit.vercel.app/approval-replay), [verified judge release](https://github.com/himanshu748/wraith-kit/releases/tag/kiroween-2026-ci-73ab9be), [1:12 YouTube demo](https://www.youtube.com/watch?v=hltMBkDhLOU), and [Kiroween build article](https://dev.to/himanshu_748/the-useful-part-of-an-agent-is-the-decision-boundary-2pil) are public. The repository is public, MIT-licensed, and keeps `.kiro` at its root.
+
+Remaining honesty limits are automatic hook dispatch in the intended Kiro workspace, substantive custom-agent execution, live GitHub/AWS/provider paths, student-bonus details, and Social Blitz evidence. The local deterministic judge path does not depend on those unchecked items.
+
+## Historical preparation record
+
+The sections below preserve the pre-submission checklist for the Skeleton Crew entry. Where they conflict with the final public status above, the final status is current.
 
 Official rules checked 20 Nov 2026: [Kiroween rules](https://kiroween.devpost.com/rules). Deadline: **4 Dec 2026, 2:00 PM Pacific Standard Time**, which is **5 Dec 2026, 3:30 AM IST**. Recheck the actual form and rules before release. Dates and eligibility here are preparation notes, not a confirmation that the entrant qualifies.
 
@@ -37,19 +45,19 @@ Official rules checked 20 Nov 2026: [Kiroween rules](https://kiroween.devpost.co
 - [ ] On separate authorization, create/configure the sandbox repository, restricted token and webhook. Record a real push → approval → real `[DEMO]` issue result before claiming live GitHub operation.
 - [ ] If optional Modal inference will be shown, verify applicable free credits and a no-spend configuration, then retain a real provider result. Otherwise keep `none`; no LLM key is required for the local demonstration.
 - [x] Validate both AWS templates with `cfn-lint` and the store contract with actual DynamoDB Local. This is local evidence; SAM CLI and AWS deployment have not run.
-- [ ] Deploy only on the author's go after free-tier coverage, account lifetime, quotas, request caps and secrets are verified.
-- [ ] Verify the hosted app URLs as a judge would, including login/access instructions and a fallback local path. Keep required access available through **29 Jan 2027** as planned; verify the actual event access requirements before deployment.
+- [x] Hosted TODO Afterlife is deployed at [wraith-kit.vercel.app](https://wraith-kit.vercel.app/). AWS deployment remains separate and unclaimed.
+- [x] Public app URLs verified December 4, 2026: [TODO Afterlife](https://wraith-kit.vercel.app/) and [approval replay](https://wraith-kit.vercel.app/approval-replay) return HTTP 200 without an account. The offline judge ZIP remains the fallback path.
 - [x] Record and review the actual demo. The local 1080p export runs **2:05** and shows both apps using labelled fictional data, with the resulting patch and calendar downloads. See [the shotlist](VIDEO_SHOTLIST.md).
-- [ ] With publication approval, upload the video to YouTube, make it public and verify anonymous playback. Devpost requires that public YouTube link.
-- [ ] Fill the actual submission fields and limits, confirm the category and bonus selections, and verify every supplied URL. Do not submit without explicit authorization.
+- [x] Public video is available as the [1:12 YouTube walkthrough](https://www.youtube.com/watch?v=hltMBkDhLOU), and the Devpost page embeds it.
+- [x] Final submission is public at [devpost.com/software/wraith-kit-mrt2yp](https://devpost.com/software/wraith-kit-mrt2yp) and identifies Kiroween 2026. Private bonus-form selections cannot be independently verified from the public page.
 
 ## Bonuses and personal information
 
 | Bonus or requirement | Decision | Remaining evidence |
 |---|---|---|
 | Best Student Project: Skeleton Crew | Targeted; solo entry | Author supplies LinkedIn profile, student email, year/degree and school name privately in the form. Current enrollment must be true and proof supplied if requested. None of these details is invented or stored in this repo. |
-| Best Demo | Targeted through the real two-app journey | Local video recorded. Public YouTube URL and hosted app access remain pending. Eligibility/ranking is determined by the organizers; no award claim. |
-| Bonus Blog | Draft prepared | Author-approved public third-party blog post during the submission period, explicitly mentioning Kiroween 2026, and its actual URL. |
+| Best Demo | Targeted through the real two-app journey | Public YouTube video and hosted TODO access are live. Eligibility/ranking is determined by the organizers; no award claim. |
+| Bonus Blog | Published | [Public DEV article](https://dev.to/himanshu_748/the-useful-part-of-an-agent-is-the-decision-boundary-2pil), linked from the public entry. |
 | Social Blitz | Draft prepared for author's rewrite | Post begins with `#KiroweenHackathon26`; author provides their own favourite Kiro feature and concrete effect on the build. Publish within the submission period only on their go and retain the actual URL. |
 | Kiro credits | Author previously reported received/redeemed | Do not request or purchase more automatically. A prior redemption does not imply credits remain available. |
 | Best Ghost of Kiroween Past | Not targeted | Prior 2025 registration has not been established for this entry. |
